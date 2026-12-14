@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: &title crud-rest-api
+  labels:
+    app.kubernetes.io/name: *title
+    app.kubernetes.io/version: 1.0.0
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: *title
+  template:
+    metadata:
+      name: *title
+      labels:
+        app.kubernetes.io/name: *title
+    spec:
+      initContainers:
+        - name: check-init-postgres
+          image: busybox:1.38.0-musl
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for database to be ready"
+              until nc -z -v -w 2 my-db-headless 5432; do
+                sleep 2
+              done
+              echo "Database port is reachable."
+
+      containers:
+        - name: crud-rest-api-container
+          image: nginx
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: &serverPort 8080
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "784Mi"
+
+          livenessProbe:
+            httpGet:
+              port: *serverPort
+              path: /actuator/health/liveness
+            periodSeconds: 10
+            timeoutSeconds: &timeoutSeconds 2
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              port: *serverPort
+              path: /actuator/health/readiness
+            periodSeconds: 15
+            timeoutSeconds: *timeoutSeconds
+            failureThreshold: 3
+
+          startupProbe:
+            httpGet:
+              port: *serverPort
+              path: /actuator/health/liveness
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: *timeoutSeconds
+            failureThreshold: 5
+
+          env:
+            - name: PG_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: application-cm
+                  key: PG_URL
+            - name: PG_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: PG_USERNAME
+            - name: PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: PG_PASSWORD
+
+      restartPolicy: Always

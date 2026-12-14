@@ -56,7 +56,7 @@ paths:
           name: id
           required: true
           schema:
-            type: string
+            type: number
       requestBody:
         content:
           application/json:
@@ -73,7 +73,7 @@ paths:
           name: id
           required: true
           schema:
-            type: string
+            type: number
       responses:
         '204':
           description: Пользователь удалён
