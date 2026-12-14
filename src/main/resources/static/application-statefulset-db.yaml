@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: application-statefulset-pg
+  labels:
+    app.kubernetes.io/name: application-statefulset-pg
+spec:
+  replicas: 1
+  serviceName: application-headless-service
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pg-db
+  template:
+    metadata:
+      name: pg-db
+      labels:
+        app.kubernetes.io/name: pg-db
+
+    spec:
+      containers:
+        - name: pg-db
+          image: postgres:17-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5432
+
+          env:
+            - name: POSTGRES_DB
+              value: crud-rest-api-db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: PG_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: PG_PASSWORD
+
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: pg-data
+
+      volumes:
+        - name: pg-data
+          persistentVolumeClaim:
+            claimName: application-postgres-data-claim

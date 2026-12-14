@@ -3,4 +3,4 @@ kind: ConfigMap
 metadata:
   name: application-cm
 data:
-  PG_URL: ${PG_URL}
+  PG_URL: jdbc:postgresql://application-statefulset-pg-0.application-headless-service:5432/crud-rest-api-db
